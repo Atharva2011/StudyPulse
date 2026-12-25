@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>StudyPulse — Mobile Studies Tracker</title>
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="StudyPulse" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234F46E5'/%3E%3Cpath d='M96 46L34 76l62 30 62-30-62-30zm-38 49v31c0 11 17 20 38 20s38-9 38-20V95l-38 18-38-18z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F4F6FB;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --primary: #4F46E5;
+      --primary-soft: #EEF2FF;
+    }
+    * { -webkit-tap-highlight-color: transparent; }
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tap-target { min-height: 44px; min-width: 44px; }
+    .bottom-nav-shadow {
+      box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06);
+    }
+    .card-shadow {
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .sheet-backdrop {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      transition: opacity 0.2s ease;
+    }
+    .sheet-panel {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    input[type="range"].study-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      outline: none;
+    }
+    input[type="range"].study-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #4F46E5;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+      cursor: pointer;
+    }
+    input[type="range"].study-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #4F46E5;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+      cursor: pointer;
+    }
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shakeX 0.35s ease; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="auth-screen" class="fixed inset-0 z-[70] bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center p-4">
+    <div id="auth-card" class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-5">
+      <div class="flex flex-col items-center text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">StudyPulse</h1>
+          <p class="text-xs font-medium text-slate-500 mt-0.5">Sign in to unlock your studies tracker</p>
+        </div>
+      </div>
+
+      <form id="auth-form" class="space-y-3.5" autocomplete="off">
+        <div>
+          <label for="auth-username" class="block text-xs font-bold text-slate-700 mb-1.5">Login ID</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="auth-username" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter your username" required class="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-900 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition" />
+          </div>
+        </div>
+
+        <div>
+          <label for="auth-password" class="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="auth-password" type="password" placeholder="Enter your password" required class="w-full h-11 pl-10 pr-11 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-900 outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition" />
+            <button id="btn-toggle-pw" type="button" aria-label="Show password" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 flex items-center justify-center">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="auth-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center"></div>
+
+        <button id="btn-auth-submit" type="submit" class="w-full h-12 rounded-xl bg-indigo-600 text-white text-sm font-bold flex items-center justify-center gap-2 hover:bg-indigo-700 active:scale-[0.98] transition shadow-sm">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Unlock StudyPulse</span>
+        </button>
+      </form>
+
+      <div class="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400 pt-1">
+        <i data-lucide="key-round" class="w-3.5 h-3.5 text-emerald-500"></i>
+        <span>AES-GCM encrypted local storage</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell (revealed after sign-in) -->
+  <div id="app-shell" class="hidden min-h-screen flex-col">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow-sm">
+          <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold leading-tight tracking-tight truncate">StudyPulse</h1>
+          <p id="header-subtitle" class="text-[11px] font-medium text-slate-500 leading-tight truncate">Dashboard Overview</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-lock-app" type="button" aria-label="Lock and sign out" title="Lock app" class="w-9 h-9 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 active:scale-95 transition">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-open-settings" type="button" aria-label="Settings and data" class="w-9 h-9 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 active:scale-95 transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-quick-add" type="button" class="h-9 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-indigo-700 active:scale-95 transition shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span id="quick-add-label">Log</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 pt-4 pb-28">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="view-section active space-y-4">
+      <!-- Time & Subject Filters -->
+      <div class="space-y-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="dash-range-chips">
+          <button type="button" data-range="7" class="range-chip px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-indigo-600 text-white shadow-sm">7 Days</button>
+          <button type="button" data-range="30" class="range-chip px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-white text-slate-600 border border-slate-200">30 Days</button>
+          <button type="button" data-range="90" class="range-chip px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-white text-slate-600 border border-slate-200">90 Days</button>
+          <button type="button" data-range="all" class="range-chip px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-white text-slate-600 border border-slate-200">All Time</button>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="dash-subject-chips">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- KPI Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 card-shadow">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Study Time</span>
+            <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="clock" class="w-3.5 h-3.5"></i></span>
+          </div>
+          <div id="kpi-hours" class="text-xl font-extrabold text-slate-900 tabular-nums">0h</div>
+          <div id="kpi-hours-sub" class="text-[11px] font-medium text-slate-500 mt-0.5 tabular-nums">0.0h / day avg</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 card-shadow">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Tasks Left</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-square" class="w-3.5 h-3.5"></i></span>
+          </div>
+          <div id="kpi-tasks-left" class="text-xl font-extrabold text-slate-900 tabular-nums">0</div>
+          <div id="kpi-tasks-sub" class="text-[11px] font-medium text-slate-500 mt-0.5 tabular-nums">0% completed</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 card-shadow">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Avg Score</span>
+            <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="award" class="w-3.5 h-3.5"></i></span>
+          </div>
+          <div id="kpi-score" class="text-xl font-extrabold text-slate-900 tabular-nums">--%</div>
+          <div id="kpi-score-sub" class="text-[11px] font-medium text-slate-500 mt-0.5 tabular-nums">0 tests</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 card-shadow">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Streak</span>
+            <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="flame" class="w-3.5 h-3.5"></i></span>
+          </div>
+          <div id="kpi-streak" class="text-xl font-extrabold text-slate-900 tabular-nums">0d</div>
+          <div id="kpi-streak-sub" class="text-[11px] font-medium text-slate-500 mt-0.5">Active study days</div>
+        </div>
+      </div>
+
+      <!-- Primary Metric Chart Card -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div>
+            <h2 id="main-chart-title" class="text-sm font-bold text-slate-900">Study Hours Trend</h2>
+            <p id="main-chart-subtitle" class="text-xs text-slate-500">Filtered daily progress</p>
+          </div>
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start sm:self-auto" id="dash-metric-switcher">
+            <button type="button" data-metric="hours" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-indigo-700 shadow-sm">Hours</button>
+            <button type="button" data-metric="tasks" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600">Tasks</button>
+            <button type="button" data-metric="scores" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600">Scores</button>
+          </div>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="dash-main-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Breakdown + Focus Insights -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Time Allocation</h2>
+              <p class="text-xs text-slate-500">How study hours were spanned</p>
+            </div>
+            <span id="alloc-total-pill" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full tabular-nums">0h</span>
+          </div>
+          <div class="relative h-52 w-full">
+            <canvas id="dash-donut-chart"></canvas>
+          </div>
+          <div id="dash-donut-legend" class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs pt-1"></div>
+        </div>
+
+        <div class="space-y-4">
+          <!-- Focus Insights -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow space-y-2.5">
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+              Focus Snapshot
+            </h2>
+            <div id="dash-insights" class="space-y-2"></div>
+          </div>
+
+          <!-- Up Next Tasks -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900">Up Next</h2>
+              <button type="button" id="btn-see-all-tasks" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">View all</button>
+            </div>
+            <div id="dash-up-next" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SUBJECTS ==================== -->
+    <section id="view-subjects" class="view-section space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900 leading-tight">Subjects & Tasks</h2>
+          <p id="subjects-summary-text" class="text-xs text-slate-500">0 pending across 0 subjects</p>
+        </div>
+        <button type="button" id="btn-add-subject-open" class="h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-50 active:scale-95 transition shadow-sm">
+          <i data-lucide="folder-plus" class="w-4 h-4 text-indigo-600"></i>
+          Subject
+        </button>
+      </div>
+
+      <!-- Task Status Filter -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="subject-task-filter">
+        <button type="button" data-filter="all" class="subj-filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white shadow-sm">All Tasks</button>
+        <button type="button" data-filter="pending" class="subj-filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200">Remaining</button>
+        <button type="button" data-filter="done" class="subj-filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200">Completed</button>
+      </div>
+
+      <!-- Subject Cards Accordion List -->
+      <div id="subjects-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 3: TEST SCORES ==================== -->
+    <section id="view-scores" class="view-section space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900 leading-tight">Test Scores</h2>
+          <p class="text-xs text-slate-500">Track where you're achieving and improving</p>
+        </div>
+        <button type="button" id="btn-add-score-open" class="h-10 px-3.5 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-indigo-700 active:scale-95 transition shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          Add Score
+        </button>
+      </div>
+
+      <!-- Achievement Summary Strip -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 card-shadow text-center">
+          <div class="text-[11px] font-semibold text-slate-500">Average</div>
+          <div id="score-stat-avg" class="text-xl font-extrabold text-indigo-700 tabular-nums mt-0.5">--%</div>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 card-shadow text-center">
+          <div class="text-[11px] font-semibold text-slate-500">Best</div>
+          <div id="score-stat-best" class="text-xl font-extrabold text-emerald-600 tabular-nums mt-0.5">--%</div>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 card-shadow text-center">
+          <div class="text-[11px] font-semibold text-slate-500">Goal</div>
+          <button type="button" id="btn-edit-target" class="text-xl font-extrabold text-slate-900 tabular-nums mt-0.5 underline decoration-dotted decoration-indigo-400 underline-offset-4">85%</button>
+        </div>
+      </div>
+
+      <!-- Subject Filter Chips for Scores -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="scores-subject-chips"></div>
+
+      <!-- Score Trend Line Chart -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Performance Trajectory</h3>
+            <p class="text-xs text-slate-500">Dashed line shows your target score</p>
+          </div>
+          <span id="score-count-pill" class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full tabular-nums">0 tests</span>
+        </div>
+        <div class="relative h-56 w-full">
+          <canvas id="scores-trend-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Subject Achievement Bars -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">Achievement by Subject</h3>
+        <div id="scores-subject-bars" class="space-y-3"></div>
+      </div>
+
+      <!-- Test Score History -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900">Logged Tests</h3>
+          <select id="scores-sort" aria-label="Sort test scores" class="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none">
+            <option value="newest">Newest first</option>
+            <option value="highest">Highest %</option>
+            <option value="lowest">Lowest %</option>
+          </select>
+        </div>
+        <div id="scores-history-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: STUDY HOURS ==================== -->
+    <section id="view-study" class="view-section space-y-4">
+      <div>
+        <h2 class="text-lg font-extrabold text-slate-900 leading-tight">Study Log</h2>
+        <p class="text-xs text-slate-500">Record daily hours and where they were spanned</p>
+      </div>
+
+      <!-- Live Focus Timer Card -->
+      <div class="bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-2xl p-4 card-shadow space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center"><i data-lucide="timer" class="w-4 h-4"></i></span>
+            <div>
+              <div class="text-xs font-semibold text-indigo-100">Quick Focus Timer</div>
+              <div id="timer-display" class="text-2xl font-extrabold tabular-nums tracking-tight leading-none mt-0.5">00:00:00</div>
+            </div>
+          </div>
+          <select id="timer-subject" aria-label="Timer subject" class="text-xs font-semibold bg-white/15 text-white border border-white/25 rounded-xl px-2.5 py-2 outline-none max-w-[140px]">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-timer-toggle" class="flex-1 h-10 rounded-xl bg-white text-indigo-700 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>Start</span>
+          </button>
+          <button type="button" id="btn-timer-save" class="h-10 px-3.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition disabled:opacity-40" disabled>
+            <i data-lucide="save" class="w-4 h-4"></i>
+            Save
+          </button>
+          <button type="button" id="btn-timer-reset" aria-label="Reset timer" class="h-10 w-10 rounded-xl bg-white/15 text-white flex items-center justify-center active:scale-95 transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Daily Hours & Subject Span Logger -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900">Log Daily Study</h3>
+          <div class="text-right">
+            <span class="text-[11px] font-medium text-slate-500">Total: </span>
+            <span id="log-total-preview" class="text-sm font-extrabold text-indigo-700 tabular-nums">0.0h</span>
+          </div>
+        </div>
+
+        <!-- Date picker + Quick chips -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-log-today" class="date-quick px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white">Today</button>
+          <button type="button" id="btn-log-yesterday" class="date-quick px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Yesterday</button>
+          <input id="log-date-input" type="date" aria-label="Study date" class="ml-auto text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 outline-none text-slate-800" />
+        </div>
+
+        <!-- Proportional span bar -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+            <span>Daily Span Across Subjects</span>
+            <span id="log-span-count" class="tabular-nums">0 subjects</span>
+          </div>
+          <div id="log-span-bar" class="h-3.5 w-full rounded-full bg-slate-100 overflow-hidden flex"></div>
+        </div>
+
+        <!-- Subject Allocation Rows -->
+        <div id="log-alloc-rows" class="space-y-2.5"></div>
+
+        <!-- Add row helper -->
+        <div class="flex items-center gap-2">
+          <select id="log-add-subject-select" aria-label="Select subject to add" class="flex-1 h-10 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 outline-none text-slate-800"></select>
+          <button type="button" id="btn-log-add-row" class="h-10 px-3.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1 active:scale-95 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Add
+          </button>
+        </div>
+
+        <!-- Optional Note -->
+        <input id="log-note-input" type="text" placeholder="Optional note (e.g., Chapters 4–5 revision, mock paper)" class="w-full h-11 text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition" />
+
+        <button type="button" id="btn-save-study-log" class="w-full h-12 rounded-xl bg-indigo-600 text-white text-sm font-bold flex items-center justify-center gap-2 hover:bg-indigo-700 active:scale-[0.98] transition shadow-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          Save Study Log
+        </button>
+      </div>
+
+      <!-- 7-Day Stacked Study Chart -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Last 7 Days Breakdown</h3>
+            <p class="text-xs text-slate-500">Stacked by subject</p>
+          </div>
+          <span id="study-7d-total" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full tabular-nums">0h</span>
+        </div>
+        <div class="relative h-56 w-full">
+          <canvas id="study-stacked-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent Logs -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">Recent Study Days</h3>
+        <div id="study-history-list" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Navigation Bar (Phone-first) -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 bottom-nav-shadow pb-safe">
+    <div class="max-w-4xl mx-auto grid grid-cols-4 h-16 px-2">
+      <button type="button" data-tab="dashboard" class="nav-tab flex flex-col items-center justify-center gap-1 rounded-xl text-indigo-600 font-semibold transition">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span class="text-[11px] leading-none">Dashboard</span>
+      </button>
+      <button type="button" data-tab="subjects" class="nav-tab flex flex-col items-center justify-center gap-1 rounded-xl text-slate-500 font-medium transition">
+        <i data-lucide="book-open" class="w-5 h-5"></i>
+        <span class="text-[11px] leading-none">Subjects</span>
+      </button>
+      <button type="button" data-tab="scores" class="nav-tab flex flex-col items-center justify-center gap-1 rounded-xl text-slate-500 font-medium transition">
+        <i data-lucide="award" class="w-5 h-5"></i>
+        <span class="text-[11px] leading-none">Scores</span>
+      </button>
+      <button type="button" data-tab="study" class="nav-tab flex flex-col items-center justify-center gap-1 rounded-xl text-slate-500 font-medium transition">
+        <i data-lucide="clock" class="w-5 h-5"></i>
+        <span class="text-[11px] leading-none">Study</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Reusable Bottom Sheet Modal -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden">
+    <div id="modal-backdrop" class="sheet-backdrop absolute inset-0 opacity-0"></div>
+    <div class="absolute inset-x-0 bottom-0 sm:inset-0 flex items-end sm:items-center justify-center pointer-events-none">
+      <div id="modal-panel" class="sheet-panel pointer-events-auto w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl translate-y-full sm:translate-y-4 sm:scale-95 max-h-[88vh] overflow-y-auto">
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden"></div>
+        <div class="flex items-center justify-between mb-4">
+          <h3 id="modal-title" class="text-base font-extrabold text-slate-900">Title</h3>
+          <button type="button" id="modal-close" aria-label="Close modal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div id="modal-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-200">
+    <div id="toast-inner" class="px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg flex items-center gap-2 whitespace-nowrap"></div>
+  </div>
+
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'studypulse_v1_state';
+      const ENC_STORAGE_KEY = 'studypulse_v1_enc';
+
+      // Salted PBKDF2-SHA256 verification values (no plaintext credentials stored)
+      const AUTH_CONFIG = {
+        userHash: '06f5c92f92dd5f9d0023cf2170fcdd16bacb578b5669327841719551324fff0e',
+        saltAuthB64: 'FkhY6GZ4WW+sWn1YQr6/nQ==',
+        pwHash: '7c693584607bdcbabdf3d4fa18a6d1234ae1e73229b86fc06656cfdeff9beaf2',
+        saltEncB64: 'OqtywyLeFMjiIcKhnmO2Cg==',
+        iterations: 100000
+      };
+
+      let cryptoKey = null;
+      let isUnlocked = false;
+      let failedAttempts = 0;
+      let lockoutUntil = 0;
+
+      function b64ToBytes(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+      function bytesToB64(bytes) {
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+      function bytesToHex(bytes) {
+        return [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      function constantTimeEqual(a, b) {
+        if (a.length !== b.length) return false;
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+        return diff === 0;
+      }
+      async function sha256Hex(str) {
+        const enc = new TextEncoder().encode(str);
+        const buf = await crypto.subtle.digest('SHA-256', enc);
+        return bytesToHex(new Uint8Array(buf));
+      }
+      async function deriveAuthHashHex(password, saltB64) {
+        const keyMat = await crypto.subtle.importKey(
+          'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']
+        );
+        const bits = await crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt: b64ToBytes(saltB64), iterations: AUTH_CONFIG.iterations, hash: 'SHA-256' },
+          keyMat, 256
+        );
+        return bytesToHex(new Uint8Array(bits));
+      }
+      async function deriveEncKey(password, saltB64) {
+        const keyMat = await crypto.subtle.importKey(
+          'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']
+        );
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: b64ToBytes(saltB64), iterations: AUTH_CONFIG.iterations, hash: 'SHA-256' },
+          keyMat, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+        );
+      }
+      async function encryptPayload(obj, key) {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const encoded = new TextEncoder().encode(JSON.stringify(obj));
+        const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+        return JSON.stringify({ iv: bytesToB64(iv), ct: bytesToB64(new Uint8Array(ct)) });
+      }
+      async function decryptPayload(raw, key) {
+        const parsed = JSON.parse(raw);
+        const iv = b64ToBytes(parsed.iv);
+        const ct = b64ToBytes(parsed.ct);
+        const dec = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+        return JSON.parse(new TextDecoder().decode(dec));
+      }
+      const COLORS = ['#4F46E5', '#10B981', '#F59E0B', '#F43F5E', '#0EA5E9', '#8B5CF6', '#EC4899', '#14B8A6'];
+
+      // ---------- Date helpers ----------
+      function toISODate(d) {
+        const dt = d instanceof Date ? d : new Date(d);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const day = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+      function daysAgo(n) {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() - n);
+        return toISODate(d);
+      }
+      function formatShortDate(iso) {
+        if (!iso) return '';
+        const parts = iso.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      }
+      function formatHours(h) {
+        const n = Number(h) || 0;
+        return Number.isInteger(n) ? `${n}h` : `${n.toFixed(1)}h`;
+      }
+      function uid(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      }
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // ---------- Seed Data (Demo Starter Workspace) ----------
+      function createSeedState() {
+        return {
+          targetScore: 85,
+          subjects: [
+            { id: 'subj_math', name: 'Mathematics', color: '#4F46E5', weeklyGoal: 6 },
+            { id: 'subj_phys', name: 'Physics', color: '#0EA5E9', weeklyGoal: 5 },
+            { id: 'subj_chem', name: 'Chemistry', color: '#10B981', weeklyGoal: 4 },
+            { id: 'subj_eng', name: 'English', color: '#F59E0B', weeklyGoal: 3 }
+          ],
+          tasks: [
+            { id: 't1', subjectId: 'subj_math', title: 'Integration practice set (20 Qs)', priority: 'High', due: daysAgo(-1), done: false },
+            { id: 't2', subjectId: 'subj_math', title: 'Revise Matrices formulas', priority: 'Med', due: daysAgo(2), done: true },
+            { id: 't3', subjectId: 'subj_math', title: 'Solve Probability worksheet', priority: 'High', due: daysAgo(-2), done: false },
+            { id: 't4', subjectId: 'subj_phys', title: 'Ray Optics derivations', priority: 'High', due: daysAgo(-1), done: false },
+            { id: 't5', subjectId: 'subj_phys', title: 'Electrostatics numericals', priority: 'Med', due: daysAgo(1), done: true },
+            { id: 't6', subjectId: 'subj_chem', title: 'Organic reactions summary sheet', priority: 'Med', due: daysAgo(-3), done: false },
+            { id: 't7', subjectId: 'subj_chem', title: 'Equilibrium flashcards', priority: 'Low', due: daysAgo(3), done: true },
+            { id: 't8', subjectId: 'subj_eng', title: 'Draft analytical essay outline', priority: 'Med', due: daysAgo(-2), done: false },
+            { id: 't9', subjectId: 'subj_eng', title: 'Reading comprehension drill', priority: 'Low', due: daysAgo(4), done: true }
+          ],
+          scores: [
+            { id: 'sc1', subjectId: 'subj_math', title: 'Algebra Quiz', date: daysAgo(28), scored: 38, total: 50, note: 'Careless sign errors' },
+            { id: 'sc2', subjectId: 'subj_phys', title: 'Kinematics Test', date: daysAgo(22), scored: 41, total: 50, note: 'Strong graph analysis' },
+            { id: 'sc3', subjectId: 'subj_chem', title: 'Stoichiometry Unit Test', date: daysAgo(17), scored: 21, total: 30, note: 'Need more speed' },
+            { id: 'sc4', subjectId: 'subj_math', title: 'Calculus Midterm', date: daysAgo(12), scored: 43, total: 50, note: 'Improved pacing' },
+            { id: 'sc5', subjectId: 'subj_eng', title: 'Literature Essay', date: daysAgo(9), scored: 18, total: 20, note: 'Clear thesis structure' },
+            { id: 'sc6', subjectId: 'subj_phys', title: 'Electrostatics Quiz', date: daysAgo(5), scored: 26, total: 30, note: 'Solid conceptual grasp' },
+            { id: 'sc7', subjectId: 'subj_chem', title: 'Thermodynamics Test', date: daysAgo(2), scored: 39, total: 50, note: 'Revise sign conventions' }
+          ],
+          studyLogs: [
+            { id: 'l1', date: daysAgo(6), allocations: { subj_math: 2.0, subj_phys: 1.5 }, note: 'Problem sets' },
+            { id: 'l2', date: daysAgo(5), allocations: { subj_chem: 1.5, subj_eng: 1.0 }, note: 'Notes & reading' },
+            { id: 'l3', date: daysAgo(4), allocations: { subj_math: 1.5, subj_phys: 2.0, subj_chem: 0.5 }, note: 'Mock prep' },
+            { id: 'l4', date: daysAgo(3), allocations: { subj_math: 2.5, subj_eng: 1.0 }, note: 'Calculus deep dive' },
+            { id: 'l5', date: daysAgo(2), allocations: { subj_phys: 1.5, subj_chem: 2.0 }, note: 'Thermo test prep' },
+            { id: 'l6', date: daysAgo(1), allocations: { subj_math: 1.5, subj_phys: 1.0, subj_eng: 1.0 }, note: 'Evening revision' },
+            { id: 'l7', date: daysAgo(0), allocations: { subj_math: 1.0, subj_chem: 1.0 }, note: 'Quick morning session' }
+          ]
+        };
+      }
+
+      function createEmptyState() {
+        return {
+          targetScore: 85,
+          subjects: [
+            { id: 'subj_general', name: 'General', color: '#4F46E5', weeklyGoal: 5 }
+          ],
+          tasks: [],
+          scores: [],
+          studyLogs: []
+        };
+      }
+
+      function loadState() {
+        return createSeedState();
+      }
+
+      async function loadEncryptedState(key) {
+        try {
+          const encRaw = localStorage.getItem(ENC_STORAGE_KEY);
+          if (encRaw) {
+            const parsed = await decryptPayload(encRaw, key);
+            if (parsed && Array.isArray(parsed.subjects)) return parsed;
+          }
+          // Migrate any prior unencrypted data into encrypted storage
+          const legacyRaw = localStorage.getItem(STORAGE_KEY);
+          if (legacyRaw) {
+            const legacy = JSON.parse(legacyRaw);
+            if (legacy && Array.isArray(legacy.subjects)) {
+              const packed = await encryptPayload(legacy, key);
+              localStorage.setItem(ENC_STORAGE_KEY, packed);
+              localStorage.removeItem(STORAGE_KEY);
+              return legacy;
+            }
+          }
+        } catch (e) {}
+        return createSeedState();
+      }
+
+      function saveState() {
+        if (!cryptoKey || !isUnlocked) return;
+        encryptPayload(state, cryptoKey)
+          .then(packed => {
+            try { localStorage.setItem(ENC_STORAGE_KEY, packed); } catch (e) {}
+          })
+          .catch(() => {});
+      }
+
+      // ---------- App State ----------
+      let state = loadState();
+      let activeTab = 'dashboard';
+      let dashRange = '7'; // '7' | '30' | '90' | 'all'
+      let dashSubject = 'all';
+      let dashMetric = 'hours'; // 'hours' | 'tasks' | 'scores'
+      let taskFilter = 'all'; // 'all' | 'pending' | 'done'
+      let expandedSubjects = new Set(state.subjects.slice(0, 2).map(s => s.id));
+      let scoresSubjectFilter = 'all';
+      let scoresSort = 'newest';
+
+      // Study log draft state
+      let logDate = daysAgo(0);
+      let logAlloc = {}; // { subjectId: hours }
+      function seedDraftForDate(iso) {
+        const existing = state.studyLogs.find(l => l.date === iso);
+        if (existing) {
+          logAlloc = { ...existing.allocations };
+          const noteEl = document.getElementById('log-note-input');
+          if (noteEl) noteEl.value = existing.note || '';
+        } else {
+          logAlloc = {};
+          const noteEl = document.getElementById('log-note-input');
+          if (noteEl) noteEl.value = '';
+        }
+      }
+      seedDraftForDate(logDate);
+
+      // Timer state
+      let timerInterval = null;
+      let timerSeconds = 0;
+      let timerRunning = false;
+
+      // Chart instances
+      const charts = {
+        dashMain: null,
+        dashDonut: null,
+        scoresTrend: null,
+        studyStacked: null
+      };
+
+      // ---------- Utilities ----------
+      function getSubject(id) {
+        return state.subjects.find(s => s.id === id) || { id, name: 'Unknown', color: '#94A3B8' };
+      }
+
+      function logTotalHours(log, subjectFilter = 'all') {
+        if (!log || !log.allocations) return 0;
+        if (subjectFilter !== 'all') return Number(log.allocations[subjectFilter]) || 0;
+        return Object.values(log.allocations).reduce((a, b) => a + (Number(b) || 0), 0);
+      }
+
+      function getFilteredLogs() {
+        let logs = [...state.studyLogs];
+        if (dashRange !== 'all') {
+          const cutoff = daysAgo(Number(dashRange) - 1);
+          logs = logs.filter(l => l.date >= cutoff);
+        }
+        return logs.sort((a, b) => a.date.localeCompare(b.date));
+      }
+
+      function getFilteredScores(rangeVal = dashRange, subjVal = dashSubject) {
+        let list = [...state.scores];
+        if (rangeVal !== 'all') {
+          const cutoff = daysAgo(Number(rangeVal) - 1);
+          list = list.filter(s => s.date >= cutoff);
+        }
+        if (subjVal !== 'all') {
+          list = list.filter(s => s.subjectId === subjVal);
+        }
+        return list.sort((a, b) => a.date.localeCompare(b.date));
+      }
+
+      function scorePct(sc) {
+        const total = Number(sc.total) || 0;
+        if (total <= 0) return 0;
+        return Math.round(((Number(sc.scored) || 0) / total) * 100);
+      }
+
+      function computeStreak() {
+        const activeDates = new Set(
+          state.studyLogs.filter(l => logTotalHours(l) > 0).map(l => l.date)
+        );
+        let streak = 0;
+        let offset = 0;
+        if (!activeDates.has(daysAgo(0)) && activeDates.has(daysAgo(1))) {
+          offset = 1;
+        }
+        while (activeDates.has(daysAgo(offset))) {
+          streak++;
+          offset++;
+        }
+        return streak;
+      }
+
+      // ---------- Toast & Modal ----------
+      let toastTimer = null;
+      function showToast(msg, icon = 'check-circle-2') {
+        const el = document.getElementById('toast');
+        const inner = document.getElementById('toast-inner');
+        inner.innerHTML = `<i data-lucide="${icon}" class="w-3.5 h-3.5 text-emerald-400"></i><span>${escapeHtml(msg)}</span>`;
+        lucide.createIcons({ root: inner });
+        el.classList.remove('opacity-0', '-translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', '-translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2300);
+      }
+
+      function openModal(title, htmlContent, onMount) {
+        const root = document.getElementById('modal-root');
+        const backdrop = document.getElementById('modal-backdrop');
+        const panel = document.getElementById('modal-panel');
+        document.getElementById('modal-title').textContent = title;
+        const body = document.getElementById('modal-body');
+        body.innerHTML = htmlContent;
+        root.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          backdrop.classList.remove('opacity-0');
+          panel.classList.remove('translate-y-full', 'sm:translate-y-4', 'sm:scale-95');
+        });
+        lucide.createIcons({ root: panel });
+        if (onMount) onMount(body);
+      }
+
+      function closeModal() {
+        const root = document.getElementById('modal-root');
+        const backdrop = document.getElementById('modal-backdrop');
+        const panel = document.getElementById('modal-panel');
+        backdrop.classList.add('opacity-0');
+        panel.classList.add('translate-y-full', 'sm:translate-y-4', 'sm:scale-95');
+        setTimeout(() => root.classList.add('hidden'), 200);
+      }
+
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-backdrop').addEventListener('click', closeModal);
+
+      // ---------- Navigation ----------
+      const tabMeta = {
+        dashboard: { subtitle: 'Dashboard Overview', addLabel: 'Log' },
+        subjects: { subtitle: 'Subjects & Tasks', addLabel: 'Task' },
+        scores: { subtitle: 'Test Scores', addLabel: 'Score' },
+        study: { subtitle: 'Daily Study Hours', addLabel: 'Log' }
+      };
+
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.view-section').forEach(sec => {
+          sec.classList.toggle('active', sec.id === `view-${tab}`);
+        });
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const isActive = btn.dataset.tab === tab;
+          btn.classList.toggle('text-indigo-600', isActive);
+          btn.classList.toggle('font-semibold', isActive);
+          btn.classList.toggle('text-slate-500', !isActive);
+          btn.classList.toggle('font-medium', !isActive);
+        });
+        document.getElementById('header-subtitle').textContent = tabMeta[tab].subtitle;
+        document.getElementById('quick-add-label').textContent = tabMeta[tab].addLabel;
+        renderActiveTab();
+      }
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btn-quick-add').addEventListener('click', () => {
+        if (activeTab === 'subjects') openAddTaskModal();
+        else if (activeTab === 'scores') openAddScoreModal();
+        else switchTab('study');
+      });
+
+      document.getElementById('btn-see-all-tasks').addEventListener('click', () => switchTab('subjects'));
+
+      // ---------- Settings Modal ----------
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        openModal('Workspace & Data', `
+          <div class="space-y-4">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-slate-900">Target Test Score</div>
+                <div class="text-xs text-slate-500">Benchmark line on score charts</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="settings-target" type="number" min="1" max="100" value="${state.targetScore}" class="w-16 h-9 text-center font-bold text-sm rounded-lg border border-slate-300 bg-white" />
+                <span class="text-sm font-bold text-slate-600">%</span>
+              </div>
+            </div>
+            <button id="btn-save-settings" type="button" class="w-full h-11 rounded-xl bg-indigo-600 text-white text-sm font-bold">Save Target</button>
+            <div class="border-t border-slate-200 pt-3 space-y-2">
+              <button id="btn-download-json" type="button" class="w-full h-11 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-2 hover:bg-emerald-700 shadow-sm">
+                <i data-lucide="download" class="w-4 h-4"></i> Save Backup File (.json)
+              </button>
+              <label for="input-restore-json" class="w-full h-11 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-2 hover:bg-slate-50 cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4 text-indigo-600"></i> Restore Backup File (.json)
+              </label>
+              <input id="input-restore-json" type="file" accept=".json,application/json" class="hidden" />
+              <button id="btn-export-json" type="button" class="w-full h-10 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-semibold flex items-center justify-center gap-2 hover:bg-slate-50">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Backup to Clipboard
+              </button>
+              <p class="text-[11px] text-slate-500 text-center px-1">Backups save to your phone's Downloads folder so clearing Chrome data won't erase them.</p>
+              <button id="btn-reset-demo" type="button" class="w-full h-11 rounded-xl bg-white border border-slate-200 text-indigo-700 text-xs font-bold flex items-center justify-center gap-2 hover:bg-indigo-50">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i> Load Sample Demo Data
+              </button>
+              <button id="btn-clear-all" type="button" class="w-full h-11 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center justify-center gap-2 hover:bg-rose-100">
+                <i data-lucide="trash-2" class="w-4 h-4"></i> Start Fresh (Clear Data)
+              </button>
+              <button id="btn-settings-lock" type="button" class="w-full h-11 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 hover:bg-slate-800">
+                <i data-lucide="lock" class="w-4 h-4"></i> Lock & Sign Out
+              </button>
+            </div>
+          </div>
+        `, (body) => {
+          body.querySelector('#btn-save-settings').addEventListener('click', () => {
+            const v = Math.max(1, Math.min(100, Number(body.querySelector('#settings-target').value) || 85));
+            state.targetScore = v;
+            saveState();
+            closeModal();
+            renderAll();
+            showToast(`Target updated to ${v}%`);
+          });
+          body.querySelector('#btn-export-json').addEventListener('click', () => {
+            const txt = JSON.stringify(state, null, 2);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(txt).then(() => showToast('Backup copied to clipboard')).catch(() => fallbackCopy(txt));
+            } else {
+              fallbackCopy(txt);
+            }
+          });
+          body.querySelector('#btn-download-json').addEventListener('click', () => {
+            const txt = JSON.stringify(state, null, 2);
+            const filename = `studypulse-backup-${daysAgo(0)}.json`;
+            try {
+              const blob = new Blob([txt], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = filename;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+              showToast(`Saved ${filename}`);
+            } catch (err) {
+              fallbackCopy(txt);
+            }
+          });
+          body.querySelector('#input-restore-json').addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                const parsed = JSON.parse(String(reader.result || ''));
+                if (!parsed || !Array.isArray(parsed.subjects) || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.scores) || !Array.isArray(parsed.studyLogs)) {
+                  showToast('Invalid StudyPulse backup file', 'alert-circle');
+                  return;
+                }
+                state = parsed;
+                expandedSubjects = new Set(state.subjects.slice(0, 2).map(s => s.id));
+                seedDraftForDate(logDate);
+                saveState();
+                closeModal();
+                renderAll();
+                showToast('Backup restored & encrypted');
+              } catch (err) {
+                showToast('Could not read JSON file', 'alert-circle');
+              }
+            };
+            reader.readAsText(file);
+          });
+          body.querySelector('#btn-reset-demo').addEventListener('click', () => {
+            state = createSeedState();
+            expandedSubjects = new Set(state.subjects.slice(0, 2).map(s => s.id));
+            seedDraftForDate(logDate);
+            saveState();
+            closeModal();
+            renderAll();
+            showToast('Sample data loaded');
+          });
+          body.querySelector('#btn-clear-all').addEventListener('click', () => {
+            state = createEmptyState();
+            expandedSubjects = new Set(['subj_general']);
+            logAlloc = {};
+            saveState();
+            closeModal();
+            renderAll();
+            showToast('Started fresh workspace');
+          });
+          body.querySelector('#btn-settings-lock').addEventListener('click', () => {
+            closeModal();
+            lockApp();
+          });
+        });
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Backup copied to clipboard'); }
+        catch (e) { showToast('Could not copy automatically', 'alert-circle'); }
+        document.body.removeChild(ta);
+      }
+
+      // ---------- Subject Chips Helper ----------
+      function renderSubjectFilterChips(containerId, activeId, onSelect) {
+        const wrap = document.getElementById(containerId);
+        const chips = [
+          { id: 'all', name: 'All Subjects', color: null },
+          ...state.subjects
+        ];
+        wrap.innerHTML = chips.map(c => {
+          const active = c.id === activeId;
+          const dot = c.color ? `<span class="w-2 h-2 rounded-full shrink-0" style="background:${active ? '#FFFFFF' : c.color}"></span>` : '';
+          return `<button type="button" data-subj="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition shrink-0 ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">${dot}${escapeHtml(c.name)}</button>`;
+        }).join('');
+        wrap.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => onSelect(btn.dataset.subj));
+        });
+      }
+
+      // ---------- DASHBOARD RENDER ----------
+      document.querySelectorAll('.range-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          dashRange = btn.dataset.range;
+          document.querySelectorAll('.range-chip').forEach(c => {
+            const act = c.dataset.range === dashRange;
+            c.className = `range-chip px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${act ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'}`;
+          });
+          renderDashboard();
+        });
+      });
+
+      document.querySelectorAll('.metric-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          dashMetric = btn.dataset.metric;
+          document.querySelectorAll('.metric-btn').forEach(c => {
+            const act = c.dataset.metric === dashMetric;
+            c.className = `metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${act ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}`;
+          });
+          renderDashboardMainChart();
+        });
+      });
+
+      function renderDashboard() {
+        if (dashSubject !== 'all' && !state.subjects.some(s => s.id === dashSubject)) {
+          dashSubject = 'all';
+        }
+        renderSubjectFilterChips('dash-subject-chips', dashSubject, (id) => {
+          dashSubject = id;
+          renderDashboard();
+        });
+
+        const logs = getFilteredLogs();
+        const totalHours = logs.reduce((acc, l) => acc + logTotalHours(l, dashSubject), 0);
+        const daySpan = dashRange === 'all' ? Math.max(logs.length, 1) : Number(dashRange);
+        document.getElementById('kpi-hours').textContent = formatHours(totalHours);
+        document.getElementById('kpi-hours-sub').textContent = `${(totalHours / daySpan).toFixed(1)}h / day avg`;
+
+        const filteredTasks = dashSubject === 'all' ? state.tasks : state.tasks.filter(t => t.subjectId === dashSubject);
+        const doneCount = filteredTasks.filter(t => t.done).length;
+        const leftCount = filteredTasks.length - doneCount;
+        const pctDone = filteredTasks.length ? Math.round((doneCount / filteredTasks.length) * 100) : 0;
+        document.getElementById('kpi-tasks-left').textContent = String(leftCount);
+        document.getElementById('kpi-tasks-sub').textContent = `${pctDone}% done (${doneCount}/${filteredTasks.length})`;
+
+        const scores = getFilteredScores(dashRange, dashSubject);
+        if (scores.length > 0) {
+          const avg = Math.round(scores.reduce((s, x) => s + scorePct(x), 0) / scores.length);
+          document.getElementById('kpi-score').textContent = `${avg}%`;
+          document.getElementById('kpi-score-sub').textContent = `${scores.length} test${scores.length === 1 ? '' : 's'} logged`;
+        } else {
+          document.getElementById('kpi-score').textContent = '--%';
+          document.getElementById('kpi-score-sub').textContent = 'No tests in range';
+        }
+
+        const streak = computeStreak();
+        document.getElementById('kpi-streak').textContent = `${streak}d`;
+        document.getElementById('kpi-streak-sub').textContent = streak > 0 ? 'Keep it going!' : 'Log today to start';
+
+        renderDashboardMainChart();
+        renderDashboardDonut(logs, totalHours);
+        renderDashboardInsights();
+        renderDashboardUpNext();
+      }
+
+      function renderDashboardMainChart() {
+        const ctx = document.getElementById('dash-main-chart');
+        if (!ctx) return;
+        if (charts.dashMain) { charts.dashMain.destroy(); charts.dashMain = null; }
+
+        const titleEl = document.getElementById('main-chart-title');
+        const subEl = document.getElementById('main-chart-subtitle');
+        const subjLabel = dashSubject === 'all' ? 'All subjects' : getSubject(dashSubject).name;
+        const accentColor = dashSubject === 'all' ? '#4F46E5' : getSubject(dashSubject).color;
+
+        if (dashMetric === 'hours') {
+          titleEl.textContent = 'Study Hours Trend';
+          subEl.textContent = `${subjLabel} · Daily logged hours`;
+          const logs = getFilteredLogs();
+          let dates = [];
+          if (dashRange === '7' || dashRange === '30') {
+            const count = Number(dashRange);
+            for (let i = count - 1; i >= 0; i--) dates.push(daysAgo(i));
+          } else {
+            dates = logs.map(l => l.date);
+          }
+          const map = new Map(logs.map(l => [l.date, logTotalHours(l, dashSubject)]));
+          const labels = dates.map(d => formatShortDate(d));
+          const data = dates.map(d => map.get(d) || 0);
+          charts.dashMain = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: labels.length ? labels : ['No data'],
+              datasets: [{
+                label: 'Hours',
+                data: data.length ? data : [0],
+                backgroundColor: accentColor,
+                borderRadius: 6,
+                maxBarThickness: 32
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+                y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 10 }, callback: v => `${v}h` } }
+              }
+            }
+          });
+        } else if (dashMetric === 'tasks') {
+          titleEl.textContent = 'Task Completion';
+          subEl.textContent = `${subjLabel} · Completed vs remaining`;
+          const targetSubjects = dashSubject === 'all' ? state.subjects : state.subjects.filter(s => s.id === dashSubject);
+          const labels = targetSubjects.map(s => s.name);
+          const doneData = targetSubjects.map(s => state.tasks.filter(t => t.subjectId === s.id && t.done).length);
+          const leftData = targetSubjects.map(s => state.tasks.filter(t => t.subjectId === s.id && !t.done).length);
+          charts.dashMain = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: labels.length ? labels : ['No subjects'],
+              datasets: [
+                { label: 'Completed', data: doneData.length ? doneData : [0], backgroundColor: '#10B981', borderRadius: 6 },
+                { label: 'Remaining', data: leftData.length ? leftData : [0], backgroundColor: '#CBD5E1', borderRadius: 6 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+              scales: {
+                x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } },
+                y: { stacked: true, beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { stepSize: 1, font: { size: 10 } } }
+              }
+            }
+          });
+        } else {
+          titleEl.textContent = 'Test Score Trajectory';
+          subEl.textContent = `${subjLabel} · Percentage vs ${state.targetScore}% target`;
+          const scores = getFilteredScores(dashRange, dashSubject);
+          const labels = scores.map(s => formatShortDate(s.date));
+          const data = scores.map(s => scorePct(s));
+          const targetLine = scores.map(() => state.targetScore);
+          charts.dashMain = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels: labels.length ? labels : ['No tests'],
+              datasets: [
+                {
+                  label: 'Score %',
+                  data: data.length ? data : [0],
+                  borderColor: accentColor,
+                  backgroundColor: accentColor + '20',
+                  fill: true,
+                  tension: 0.35,
+                  pointRadius: 5,
+                  pointBackgroundColor: accentColor,
+                  pointBorderColor: '#FFFFFF',
+                  pointBorderWidth: 2
+                },
+                {
+                  label: `Target (${state.targetScore}%)`,
+                  data: targetLine.length ? targetLine : [state.targetScore],
+                  borderColor: '#94A3B8',
+                  borderDash: [5, 5],
+                  pointRadius: 0,
+                  borderWidth: 1.5,
+                  fill: false
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+              scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                y: { min: 0, max: 100, grid: { color: '#F1F5F9' }, ticks: { font: { size: 10 }, callback: v => `${v}%` } }
+              }
+            }
+          });
+        }
+      }
+
+      function renderDashboardDonut(logs, totalHours) {
+        const ctx = document.getElementById('dash-donut-chart');
+        const legend = document.getElementById('dash-donut-legend');
+        document.getElementById('alloc-total-pill').textContent = formatHours(totalHours);
+        if (charts.dashDonut) { charts.dashDonut.destroy(); charts.dashDonut = null; }
+
+        const totals = new Map();
+        logs.forEach(l => {
+          Object.entries(l.allocations || {}).forEach(([sid, hrs]) => {
+            if (dashSubject !== 'all' && sid !== dashSubject) return;
+            totals.set(sid, (totals.get(sid) || 0) + (Number(hrs) || 0));
+          });
+        });
+
+        const entries = [...totals.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+        if (entries.length === 0) {
+          charts.dashDonut = new Chart(ctx, {
+            type: 'doughnut',
+            data: { labels: ['No hours'], datasets: [{ data: [1], backgroundColor: ['#E2E8F0'], borderWidth: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+          });
+          legend.innerHTML = `<div class="col-span-2 text-center text-slate-400 py-1">No study hours logged in this period.</div>`;
+          return;
+        }
+
+        charts.dashDonut = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: entries.map(([sid]) => getSubject(sid).name),
+            datasets: [{
+              data: entries.map(([, h]) => h),
+              backgroundColor: entries.map(([sid]) => getSubject(sid).color),
+              borderWidth: 2,
+              borderColor: '#FFFFFF'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: c => `${c.label}: ${formatHours(c.raw)}` } }
+            }
+          }
+        });
+
+        legend.innerHTML = entries.map(([sid, h]) => {
+          const s = getSubject(sid);
+          const pct = totalHours > 0 ? Math.round((h / totalHours) * 100) : 0;
+          return `<div class="flex items-center justify-between gap-1.5 min-w-0">
+            <span class="flex items-center gap-1.5 truncate"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span><span class="truncate text-slate-700 font-medium">${escapeHtml(s.name)}</span></span>
+            <span class="font-bold text-slate-900 tabular-nums shrink-0">${pct}%</span>
+          </div>`;
+        }).join('');
+      }
+
+      function renderDashboardInsights() {
+        const wrap = document.getElementById('dash-insights');
+        const subjectStats = state.subjects.map(s => {
+          const sScores = state.scores.filter(sc => sc.subjectId === s.id);
+          const avg = sScores.length ? Math.round(sScores.reduce((a, b) => a + scorePct(b), 0) / sScores.length) : null;
+          const pending = state.tasks.filter(t => t.subjectId === s.id && !t.done).length;
+          return { subject: s, avg, pending };
+        });
+
+        const withScores = subjectStats.filter(x => x.avg !== null).sort((a, b) => b.avg - a.avg);
+        const top = withScores[0];
+        const low = withScores[withScores.length - 1];
+        const mostPending = [...subjectStats].sort((a, b) => b.pending - a.pending)[0];
+
+        const items = [];
+        if (top) {
+          items.push(`<div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i></span>
+            <div class="text-xs text-slate-700"><span class="font-bold text-slate-900">${escapeHtml(top.subject.name)}</span> leads at <span class="font-bold text-emerald-700 tabular-nums">${top.avg}%</span> average.</div>
+          </div>`);
+        }
+        if (low && low.subject.id !== (top && top.subject.id)) {
+          items.push(`<div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-50/70 border border-amber-100">
+            <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="target" class="w-3.5 h-3.5"></i></span>
+            <div class="text-xs text-slate-700"><span class="font-bold text-slate-900">${escapeHtml(low.subject.name)}</span> is at <span class="font-bold text-amber-700 tabular-nums">${low.avg}%</span> — good spot for extra practice.</div>
+          </div>`);
+        }
+        if (mostPending && mostPending.pending > 0) {
+          items.push(`<div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i data-lucide="list-todo" class="w-3.5 h-3.5"></i></span>
+            <div class="text-xs text-slate-700"><span class="font-bold text-slate-900">${escapeHtml(mostPending.subject.name)}</span> has <span class="font-bold text-indigo-700 tabular-nums">${mostPending.pending}</span> task${mostPending.pending === 1 ? '' : 's'} remaining.</div>
+          </div>`);
+        }
+
+        wrap.innerHTML = items.length ? items.join('') : `<div class="text-xs text-slate-400 py-2">Add tasks, scores, or study logs to see insights here.</div>`;
+        lucide.createIcons({ root: wrap });
+      }
+
+      function renderDashboardUpNext() {
+        const wrap = document.getElementById('dash-up-next');
+        const pending = state.tasks
+          .filter(t => !t.done && (dashSubject === 'all' || t.subjectId === dashSubject))
+          .sort((a, b) => {
+            const pRank = { High: 0, Med: 1, Low: 2 };
+            return (pRank[a.priority] ?? 1) - (pRank[b.priority] ?? 1);
+          })
+          .slice(0, 3);
+
+        if (!pending.length) {
+          wrap.innerHTML = `<div class="text-xs text-slate-400 py-2 text-center">All caught up! No pending tasks.</div>`;
+          return;
+        }
+
+        wrap.innerHTML = pending.map(t => {
+          const s = getSubject(t.subjectId);
+          return `<div class="flex items-center gap-2.5 p-2 rounded-xl border border-slate-100 hover:bg-slate-50 transition">
+            <button type="button" data-toggle-task="${escapeHtml(t.id)}" aria-label="Mark complete" class="w-6 h-6 rounded-lg border-2 border-slate-300 flex items-center justify-center shrink-0 hover:border-indigo-500 transition"></button>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(t.title)}</div>
+              <div class="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5">
+                <span class="w-2 h-2 rounded-full" style="background:${s.color}"></span>
+                <span>${escapeHtml(s.name)}</span>
+                ${t.priority === 'High' ? `<span class="text-rose-600 font-bold">· High</span>` : ''}
+              </div>
+            </div>
+          </div>`;
+        }).join('');
+
+        wrap.querySelectorAll('[data-toggle-task]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            toggleTask(btn.dataset.toggleTask);
+          });
+        });
+      }
+
+      // ---------- SUBJECTS & TASKS TAB ----------
+      document.querySelectorAll('.subj-filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          taskFilter = btn.dataset.filter;
+          document.querySelectorAll('.subj-filter-chip').forEach(c => {
+            const act = c.dataset.filter === taskFilter;
+            c.className = `subj-filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold ${act ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'}`;
+          });
+          renderSubjects();
+        });
+      });
+
+      document.getElementById('btn-add-subject-open').addEventListener('click', openAddSubjectModal);
+
+      function toggleTask(id) {
+        const t = state.tasks.find(x => x.id === id);
+        if (!t) return;
+        t.done = !t.done;
+        saveState();
+        renderActiveTab();
+        showToast(t.done ? 'Task completed!' : 'Moved back to remaining');
+      }
+
+      function renderSubjects() {
+        const pendingTotal = state.tasks.filter(t => !t.done).length;
+        document.getElementById('subjects-summary-text').textContent =
+          `${pendingTotal} remaining across ${state.subjects.length} subject${state.subjects.length === 1 ? '' : 's'}`;
+
+        const wrap = document.getElementById('subjects-list');
+        if (!state.subjects.length) {
+          wrap.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
+            <div class="text-sm font-bold text-slate-700">No subjects yet</div>
+            <p class="text-xs text-slate-500 mt-1">Tap "+ Subject" above to add your first one.</p>
+          </div>`;
+          return;
+        }
+
+        wrap.innerHTML = state.subjects.map(s => {
+          const allTasks = state.tasks.filter(t => t.subjectId === s.id);
+          const doneCount = allTasks.filter(t => t.done).length;
+          const leftCount = allTasks.length - doneCount;
+          const pct = allTasks.length ? Math.round((doneCount / allTasks.length) * 100) : 0;
+          const isOpen = expandedSubjects.has(s.id);
+
+          let visibleTasks = allTasks;
+          if (taskFilter === 'pending') visibleTasks = allTasks.filter(t => !t.done);
+          if (taskFilter === 'done') visibleTasks = allTasks.filter(t => t.done);
+          visibleTasks = [...visibleTasks].sort((a, b) => Number(a.done) - Number(b.done));
+
+          return `<div class="bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
+            <div class="flex items-center gap-3 p-4 cursor-pointer select-none" data-accordion="${escapeHtml(s.id)}">
+              <span class="w-1.5 h-10 rounded-full shrink-0" style="background:${s.color}"></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(s.name)}</h3>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums ${leftCount > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}">${leftCount > 0 ? `${leftCount} left` : 'All done'}</span>
+                </div>
+                <div class="flex items-center gap-2 mt-1.5">
+                  <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${s.color}"></div>
+                  </div>
+                  <span class="text-[11px] font-semibold text-slate-500 tabular-nums">${doneCount}/${allTasks.length}</span>
+                </div>
+              </div>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
+            </div>
+
+            ${isOpen ? `
+              <div class="border-t border-slate-100 px-4 pb-4 pt-3 space-y-2.5 bg-slate-50/40">
+                <form class="flex items-center gap-2" data-quick-task-form="${escapeHtml(s.id)}">
+                  <input type="text" placeholder="Add task to ${escapeHtml(s.name)}..." class="flex-1 h-10 text-xs bg-white border border-slate-200 rounded-xl px-3 outline-none focus:border-indigo-500" required />
+                  <button type="submit" class="h-10 px-3 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0 active:scale-95 transition">Add</button>
+                </form>
+
+                <div class="space-y-2">
+                  ${visibleTasks.length ? visibleTasks.map(t => `
+                    <div class="flex items-center gap-2.5 bg-white p-2.5 rounded-xl border border-slate-200/70">
+                      <button type="button" data-toggle-task="${escapeHtml(t.id)}" aria-label="Toggle task" class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${t.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 hover:border-indigo-500'}">
+                        ${t.done ? `<i data-lucide="check" class="w-3.5 h-3.5"></i>` : ''}
+                      </button>
+                      <div class="min-w-0 flex-1">
+                        <div class="text-xs font-semibold ${t.done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(t.title)}</div>
+                        <div class="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5">
+                          <span class="font-semibold ${t.priority === 'High' ? 'text-rose-600' : t.priority === 'Low' ? 'text-slate-400' : 'text-amber-600'}">${escapeHtml(t.priority || 'Med')}</span>
+                          ${t.due ? `<span>· Due ${formatShortDate(t.due)}</span>` : ''}
+                        </div>
+                      </div>
+                      <button type="button" data-delete-task="${escapeHtml(t.id)}" aria-label="Delete task" class="w-8 h-8 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 flex items-center justify-center shrink-0">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  `).join('') : `<div class="text-xs text-slate-400 text-center py-2">No ${taskFilter === 'all' ? '' : taskFilter + ' '}tasks here.</div>`}
+                </div>
+
+                <div class="flex justify-end pt-1">
+                  <button type="button" data-delete-subject="${escapeHtml(s.id)}" class="text-[11px] font-semibold text-rose-500 hover:text-rose-700 flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i> Remove subject
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+          </div>`;
+        }).join('');
+
+        wrap.querySelectorAll('[data-accordion]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.dataset.accordion;
+            if (expandedSubjects.has(id)) expandedSubjects.delete(id);
+            else expandedSubjects.add(id);
+            renderSubjects();
+          });
+        });
+
+        wrap.querySelectorAll('[data-quick-task-form]').forEach(form => {
+          form.addEventListener('submit', e => {
+            e.preventDefault();
+            const sid = form.dataset.quickTaskForm;
+            const input = form.querySelector('input');
+            const title = input.value.trim();
+            if (!title) return;
+            state.tasks.push({ id: uid('t'), subjectId: sid, title, priority: 'Med', due: '', done: false });
+            saveState();
+            renderSubjects();
+            showToast('Task added');
+          });
+        });
+
+        wrap.querySelectorAll('[data-toggle-task]').forEach(btn => {
+          btn.addEventListener('click', () => toggleTask(btn.dataset.toggleTask));
+        });
+
+        wrap.querySelectorAll('[data-delete-task]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.tasks = state.tasks.filter(t => t.id !== btn.dataset.deleteTask);
+            saveState();
+            renderSubjects();
+            showToast('Task removed', 'trash-2');
+          });
+        });
+
+        wrap.querySelectorAll('[data-delete-subject]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sid = btn.dataset.deleteSubject;
+            const s = getSubject(sid);
+            openModal('Remove Subject?', `
+              <p class="text-sm text-slate-600 mb-4">This removes <strong>${escapeHtml(s.name)}</strong> along with its tasks and test scores.</p>
+              <div class="flex gap-2">
+                <button id="btn-cancel-del" type="button" class="flex-1 h-11 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">Cancel</button>
+                <button id="btn-confirm-del" type="button" class="flex-1 h-11 rounded-xl bg-rose-600 text-white text-sm font-bold">Remove</button>
+              </div>
+            `, (body) => {
+              body.querySelector('#btn-cancel-del').addEventListener('click', closeModal);
+              body.querySelector('#btn-confirm-del').addEventListener('click', () => {
+                state.subjects = state.subjects.filter(x => x.id !== sid);
+                state.tasks = state.tasks.filter(t => t.subjectId !== sid);
+                state.scores = state.scores.filter(sc => sc.subjectId !== sid);
+                state.studyLogs.forEach(l => { if (l.allocations) delete l.allocations[sid]; });
+                delete logAlloc[sid];
+                saveState();
+                closeModal();
+                renderAll();
+                showToast(`Removed ${s.name}`, 'trash-2');
+              });
+            });
+          });
+        });
+
+        lucide.createIcons({ root: wrap });
+      }
+
+      function openAddSubjectModal() {
+        let selectedColor = COLORS[state.subjects.length % COLORS.length];
+        openModal('New Subject', `
+          <form id="form-new-subject" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Subject Name</label>
+              <input id="new-subj-name" type="text" placeholder="e.g., Biology, History, CS" required class="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Color Tag</label>
+              <div class="flex flex-wrap gap-2.5" id="color-swatches">
+                ${COLORS.map(c => `<button type="button" data-color="${c}" class="w-8 h-8 rounded-full border-2 transition ${c === selectedColor ? 'border-slate-900 scale-110' : 'border-transparent'}" style="background:${c}"></button>`).join('')}
+              </div>
+            </div>
+            <button type="submit" class="w-full h-12 rounded-xl bg-indigo-600 text-white text-sm font-bold shadow-sm">Create Subject</button>
+          </form>
+        `, (body) => {
+          body.querySelectorAll('[data-color]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              selectedColor = btn.dataset.color;
+              body.querySelectorAll('[data-color]').forEach(b => {
+                b.classList.toggle('border-slate-900', b.dataset.color === selectedColor);
+                b.classList.toggle('scale-110', b.dataset.color === selectedColor);
+                b.classList.toggle('border-transparent', b.dataset.color !== selectedColor);
+              });
+            });
+          });
+          body.querySelector('#form-new-subject').addEventListener('submit', e => {
+            e.preventDefault();
+            const name = body.querySelector('#new-subj-name').value.trim();
+            if (!name) return;
+            const id = uid('subj');
+            state.subjects.push({ id, name, color: selectedColor, weeklyGoal: 4 });
+            expandedSubjects.add(id);
+            saveState();
+            closeModal();
+            renderAll();
+            showToast(`Added ${name}`);
+          });
+        });
+      }
+
+      function openAddTaskModal() {
+        if (!state.subjects.length) { openAddSubjectModal(); return; }
+        openModal('Add Task', `
+          <form id="form-new-task" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Subject</label>
+              <select id="task-subj" class="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium outline-none">
+                ${state.subjects.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Task Title</label>
+              <input id="task-title" type="text" placeholder="e.g., Finish chapter 5 exercises" required class="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm outline-none focus:border-indigo-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Priority</label>
+                <select id="task-priority" class="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none">
+                  <option value="High">High</option>
+                  <option value="Med" selected>Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Due Date</label>
+                <input id="task-due" type="date" class="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none" />
+              </div>
+            </div>
+            <button type="submit" class="w-full h-12 rounded-xl bg-indigo-600 text-white text-sm font-bold shadow-sm">Save Task</button>
+          </form>
+        `, (body) => {
+          body.querySelector('#form-new-task').addEventListener('submit', e => {
+            e.preventDefault();
+            const subjectId = body.querySelector('#task-subj').value;
+            const title = body.querySelector('#task-title').value.trim();
+            if (!title) return;
+            state.tasks.push({
+              id: uid('t'),
+              subjectId,
+              title,
+              priority: body.querySelector('#task-priority').value,
+              due: body.querySelector('#task-due').value,
+              done: false
+            });
+            expandedSubjects.add(subjectId);
+            saveState();
+            closeModal();
+            renderAll();
+            showToast('Task added');
+          });
+        });
+      }
+
+      // ---------- TEST SCORES TAB ----------
+      document.getElementById('btn-add-score-open').addEventListener('click', openAddScoreModal);
+      document.getElementById('scores-sort').addEventListener('change', e => {
+        scoresSort = e.target.value;
+        renderScores();
+      });
+      document.getElementById('btn-edit-target').addEventListener('click', () => {
+        document.getElementById('btn-open-settings').click();
+      });
+
+      function openAddScoreModal() {
+        if (!state.subjects.length) { openAddSubjectModal(); return; }
+        openModal('Log Test Score', `
+          <form id="form-new-score" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Subject</label>
+              <select id="sc-subj" class="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium outline-none">
+                ${state.subjects.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Test Name</label>
+              <input id="sc-title" type="text" placeholder="e.g., Unit Test 3, Midterm" required class="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm outline-none focus:border-indigo-500" />
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 items-end">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Scored</label>
+                <input id="sc-scored" type="number" step="0.5" min="0" value="40" required class="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Out of</label>
+                <input id="sc-total" type="number" step="0.5" min="1" value="50" required class="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold outline-none" />
+              </div>
+              <div class="h-11 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center">
+                <span id="sc-pct-preview" class="text-sm font-extrabold text-indigo-700 tabular-nums">80%</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Date</label>
+              <input id="sc-date" type="date" value="${daysAgo(0)}" required class="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Note (optional)</label>
+              <input id="sc-note" type="text" placeholder="What went well or needs review?" class="w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm outline-none" />
+            </div>
+            <button type="submit" class="w-full h-12 rounded-xl bg-indigo-600 text-white text-sm font-bold shadow-sm">Save Score</button>
+          </form>
+        `, (body) => {
+          const scoredIn = body.querySelector('#sc-scored');
+          const totalIn = body.querySelector('#sc-total');
+          const preview = body.querySelector('#sc-pct-preview');
+          const updatePct = () => {
+            const s = Number(scoredIn.value) || 0;
+            const t = Number(totalIn.value) || 0;
+            preview.textContent = t > 0 ? `${Math.round((s / t) * 100)}%` : '--%';
+          };
+          scoredIn.addEventListener('input', updatePct);
+          totalIn.addEventListener('input', updatePct);
+          body.querySelector('#form-new-score').addEventListener('submit', e => {
+            e.preventDefault();
+            const scored = Number(scoredIn.value) || 0;
+            const total = Math.max(1, Number(totalIn.value) || 1);
+            state.scores.push({
+              id: uid('sc'),
+              subjectId: body.querySelector('#sc-subj').value,
+              title: body.querySelector('#sc-title').value.trim(),
+              scored,
+              total,
+              date: body.querySelector('#sc-date').value || daysAgo(0),
+              note: body.querySelector('#sc-note').value.trim()
+            });
+            saveState();
+            closeModal();
+            renderAll();
+            showToast(`Saved score (${Math.round((scored / total) * 100)}%)`);
+          });
+        });
+      }
+
+      function renderScores() {
+        if (scoresSubjectFilter !== 'all' && !state.subjects.some(s => s.id === scoresSubjectFilter)) {
+          scoresSubjectFilter = 'all';
+        }
+        renderSubjectFilterChips('scores-subject-chips', scoresSubjectFilter, id => {
+          scoresSubjectFilter = id;
+          renderScores();
+        });
+
+        const filtered = getFilteredScores('all', scoresSubjectFilter);
+        document.getElementById('score-stat-avg').textContent = filtered.length
+          ? `${Math.round(filtered.reduce((a, b) => a + scorePct(b), 0) / filtered.length)}%`
+          : '--%';
+        document.getElementById('score-stat-best').textContent = filtered.length
+          ? `${Math.max(...filtered.map(scorePct))}%`
+          : '--%';
+        document.getElementById('btn-edit-target').textContent = `${state.targetScore}%`;
+        document.getElementById('score-count-pill').textContent = `${filtered.length} test${filtered.length === 1 ? '' : 's'}`;
+
+        // Trend chart
+        const ctx = document.getElementById('scores-trend-chart');
+        if (charts.scoresTrend) { charts.scoresTrend.destroy(); charts.scoresTrend = null; }
+        const lineColor = scoresSubjectFilter === 'all' ? '#4F46E5' : getSubject(scoresSubjectFilter).color;
+        charts.scoresTrend = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: filtered.length ? filtered.map(s => formatShortDate(s.date)) : ['No tests'],
+            datasets: [
+              {
+                label: 'Score %',
+                data: filtered.length ? filtered.map(scorePct) : [0],
+                borderColor: lineColor,
+                backgroundColor: lineColor + '1F',
+                fill: true,
+                tension: 0.35,
+                pointRadius: 5,
+                pointBackgroundColor: lineColor,
+                pointBorderColor: '#FFFFFF',
+                pointBorderWidth: 2
+              },
+              {
+                label: `Goal (${state.targetScore}%)`,
+                data: filtered.length ? filtered.map(() => state.targetScore) : [state.targetScore],
+                borderColor: '#94A3B8',
+                borderDash: [5, 5],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+              y: { min: 0, max: 100, grid: { color: '#F1F5F9' }, ticks: { font: { size: 10 }, callback: v => `${v}%` } }
+            }
+          }
+        });
+
+        // Subject achievement bars
+        const barsWrap = document.getElementById('scores-subject-bars');
+        barsWrap.innerHTML = state.subjects.map(s => {
+          const list = state.scores.filter(sc => sc.subjectId === s.id);
+          const avg = list.length ? Math.round(list.reduce((a, b) => a + scorePct(b), 0) / list.length) : 0;
+          const hasData = list.length > 0;
+          return `<div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-800 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span>
+                ${escapeHtml(s.name)}
+                <span class="text-[11px] font-normal text-slate-400">(${list.length})</span>
+              </span>
+              <span class="font-extrabold tabular-nums ${!hasData ? 'text-slate-400' : avg >= state.targetScore ? 'text-emerald-600' : avg >= 70 ? 'text-amber-600' : 'text-rose-600'}">${hasData ? `${avg}%` : '--'}</span>
+            </div>
+            <div class="h-2 bg-slate-100 rounded-full overflow-hidden relative">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${hasData ? avg : 0}%; background:${s.color}"></div>
+              <div class="absolute top-0 bottom-0 w-0.5 bg-slate-400/70" style="left:${state.targetScore}%"></div>
+            </div>
+          </div>`;
+        }).join('');
+
+        // History list
+        const sorted = [...filtered].sort((a, b) => {
+          if (scoresSort === 'highest') return scorePct(b) - scorePct(a);
+          if (scoresSort === 'lowest') return scorePct(a) - scorePct(b);
+          return b.date.localeCompare(a.date);
+        });
+        const histWrap = document.getElementById('scores-history-list');
+        if (!sorted.length) {
+          histWrap.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">No test scores logged yet.</div>`;
+          return;
+        }
+        histWrap.innerHTML = sorted.map(sc => {
+          const s = getSubject(sc.subjectId);
+          const pct = scorePct(sc);
+          const badgeCls = pct >= state.targetScore
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : pct >= 70
+              ? 'bg-amber-50 text-amber-700 border-amber-200'
+              : 'bg-rose-50 text-rose-700 border-rose-200';
+          return `<div class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/50">
+            <div class="w-12 h-12 rounded-xl border flex flex-col items-center justify-center shrink-0 ${badgeCls}">
+              <span class="text-sm font-extrabold tabular-nums leading-none">${pct}%</span>
+              <span class="text-[9px] font-semibold opacity-80 tabular-nums mt-0.5">${sc.scored}/${sc.total}</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(sc.title)}</div>
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
+                <span class="w-2 h-2 rounded-full" style="background:${s.color}"></span>
+                <span>${escapeHtml(s.name)}</span>
+                <span>· ${formatShortDate(sc.date)}</span>
+              </div>
+              ${sc.note ? `<div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(sc.note)}</div>` : ''}
+            </div>
+            <button type="button" data-delete-score="${escapeHtml(sc.id)}" aria-label="Delete score" class="w-8 h-8 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 flex items-center justify-center shrink-0">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>`;
+        }).join('');
+
+        histWrap.querySelectorAll('[data-delete-score]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.scores = state.scores.filter(x => x.id !== btn.dataset.deleteScore);
+            saveState();
+            renderAll();
+            showToast('Score removed', 'trash-2');
+          });
+        });
+        lucide.createIcons({ root: histWrap });
+      }
+
+      // ---------- STUDY HOURS TAB ----------
+      function updateTimerDisplay() {
+        const hrs = String(Math.floor(timerSeconds / 3600)).padStart(2, '0');
+        const mins = String(Math.floor((timerSeconds % 3600) / 60)).padStart(2, '0');
+        const secs = String(timerSeconds % 60).padStart(2, '0');
+        document.getElementById('timer-display').textContent = `${hrs}:${mins}:${secs}`;
+        document.getElementById('btn-timer-save').disabled = timerSeconds < 60;
+      }
+
+      document.getElementById('btn-timer-toggle').addEventListener('click', () => {
+        const btn = document.getElementById('btn-timer-toggle');
+        if (timerRunning) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerRunning = false;
+          btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>Resume</span>`;
+        } else {
+          timerRunning = true;
+          clearInterval(timerInterval);
+          timerInterval = setInterval(() => {
+            timerSeconds++;
+            updateTimerDisplay();
+          }, 1000);
+          btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>Pause</span>`;
+        }
+        lucide.createIcons({ root: btn });
+      });
+
+      document.getElementById('btn-timer-reset').addEventListener('click', () => {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerRunning = false;
+        timerSeconds = 0;
+        updateTimerDisplay();
+        const btn = document.getElementById('btn-timer-toggle');
+        btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>Start</span>`;
+        lucide.createIcons({ root: btn });
+      });
+
+      document.getElementById('btn-timer-save').addEventListener('click', () => {
+        const sid = document.getElementById('timer-subject').value;
+        if (!sid || timerSeconds < 60) return;
+        const addedHours = Math.max(0.25, Math.round((timerSeconds / 3600) * 4) / 4);
+        const today = daysAgo(0);
+        let log = state.studyLogs.find(l => l.date === today);
+        if (!log) {
+          log = { id: uid('l'), date: today, allocations: {}, note: 'Focus timer session' };
+          state.studyLogs.push(log);
+        }
+        log.allocations[sid] = Math.round(((Number(log.allocations[sid]) || 0) + addedHours) * 100) / 100;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerRunning = false;
+        timerSeconds = 0;
+        updateTimerDisplay();
+        const btn = document.getElementById('btn-timer-toggle');
+        btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>Start</span>`;
+        saveState();
+        if (logDate === today) seedDraftForDate(today);
+        renderAll();
+        showToast(`Logged ${formatHours(addedHours)} for ${getSubject(sid).name}`);
+      });
+
+      // Date quick controls
+      function setLogDate(iso) {
+        logDate = iso;
+        document.getElementById('log-date-input').value = iso;
+        const isToday = iso === daysAgo(0);
+        const isYesterday = iso === daysAgo(1);
+        document.getElementById('btn-log-today').className = `date-quick px-3 py-1.5 rounded-full text-xs font-semibold ${isToday ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`;
+        document.getElementById('btn-log-yesterday').className = `date-quick px-3 py-1.5 rounded-full text-xs font-semibold ${isYesterday ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`;
+        seedDraftForDate(iso);
+        renderStudyAllocDraft();
+      }
+
+      document.getElementById('btn-log-today').addEventListener('click', () => setLogDate(daysAgo(0)));
+      document.getElementById('btn-log-yesterday').addEventListener('click', () => setLogDate(daysAgo(1)));
+      document.getElementById('log-date-input').addEventListener('change', e => {
+        if (e.target.value) setLogDate(e.target.value);
+      });
+
+      document.getElementById('btn-log-add-row').addEventListener('click', () => {
+        const sid = document.getElementById('log-add-subject-select').value;
+        if (!sid) return;
+        if (logAlloc[sid] === undefined) logAlloc[sid] = 1.0;
+        else logAlloc[sid] = Math.round((logAlloc[sid] + 0.5) * 4) / 4;
+        renderStudyAllocDraft();
+      });
+
+      document.getElementById('btn-save-study-log').addEventListener('click', () => {
+        const cleaned = {};
+        let total = 0;
+        Object.entries(logAlloc).forEach(([sid, hrs]) => {
+          const v = Math.round((Number(hrs) || 0) * 100) / 100;
+          if (v > 0 && state.subjects.some(s => s.id === sid)) {
+            cleaned[sid] = v;
+            total += v;
+          }
+        });
+        const note = document.getElementById('log-note-input').value.trim();
+        const idx = state.studyLogs.findIndex(l => l.date === logDate);
+        if (total <= 0) {
+          if (idx >= 0) state.studyLogs.splice(idx, 1);
+          saveState();
+          renderAll();
+          showToast('Cleared log for this day', 'trash-2');
+          return;
+        }
+        if (idx >= 0) {
+          state.studyLogs[idx].allocations = cleaned;
+          state.studyLogs[idx].note = note;
+        } else {
+          state.studyLogs.push({ id: uid('l'), date: logDate, allocations: cleaned, note });
+        }
+        saveState();
+        renderAll();
+        showToast(`Saved ${formatHours(total)} for ${formatShortDate(logDate)}`);
+      });
+
+      function renderStudyAllocDraft() {
+        const rowsWrap = document.getElementById('log-alloc-rows');
+        const entries = Object.entries(logAlloc).filter(([sid]) => state.subjects.some(s => s.id === sid));
+        const total = entries.reduce((a, [, v]) => a + (Number(v) || 0), 0);
+
+        document.getElementById('log-total-preview').textContent = formatHours(total);
+        document.getElementById('log-span-count').textContent = `${entries.length} subject${entries.length === 1 ? '' : 's'}`;
+
+        const bar = document.getElementById('log-span-bar');
+        if (total <= 0) {
+          bar.innerHTML = `<div class="h-full w-full bg-slate-100"></div>`;
+        } else {
+          bar.innerHTML = entries
+            .filter(([, h]) => Number(h) > 0)
+            .map(([sid, h]) => {
+              const s = getSubject(sid);
+              const pct = (Number(h) / total) * 100;
+              return `<div style="width:${pct}%; background:${s.color}" title="${escapeHtml(s.name)}: ${formatHours(h)}"></div>`;
+            }).join('');
+        }
+
+        if (!entries.length) {
+          rowsWrap.innerHTML = `<div class="text-xs text-slate-400 text-center py-3 rounded-xl border border-dashed border-slate-200">Pick a subject below and tap "+ Add" to split your day.</div>`;
+          return;
+        }
+
+        rowsWrap.innerHTML = entries.map(([sid, h]) => {
+          const s = getSubject(sid);
+          const hrs = Number(h) || 0;
+          const pct = total > 0 ? Math.round((hrs / total) * 100) : 0;
+          return `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background:${s.color}"></span>
+                <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(s.name)}</span>
+                <span class="text-[10px] font-semibold text-slate-400 tabular-nums">${pct}%</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" data-dec="${escapeHtml(sid)}" aria-label="Decrease 30 minutes" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center active:scale-95">−</button>
+                <span class="w-11 text-center text-xs font-extrabold text-slate-900 tabular-nums">${formatHours(hrs)}</span>
+                <button type="button" data-inc="${escapeHtml(sid)}" aria-label="Increase 30 minutes" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center active:scale-95">+</button>
+                <button type="button" data-rem="${escapeHtml(sid)}" aria-label="Remove subject" class="w-7 h-7 rounded-lg text-slate-300 hover:text-rose-500 flex items-center justify-center ml-0.5"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <input type="range" min="0" max="8" step="0.25" value="${hrs}" data-slider="${escapeHtml(sid)}" class="study-slider w-full" />
+          </div>`;
+        }).join('');
+
+        rowsWrap.querySelectorAll('[data-dec]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sid = btn.dataset.dec;
+            logAlloc[sid] = Math.max(0, Math.round(((Number(logAlloc[sid]) || 0) - 0.5) * 4) / 4);
+            renderStudyAllocDraft();
+          });
+        });
+        rowsWrap.querySelectorAll('[data-inc]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sid = btn.dataset.inc;
+            logAlloc[sid] = Math.min(16, Math.round(((Number(logAlloc[sid]) || 0) + 0.5) * 4) / 4);
+            renderStudyAllocDraft();
+          });
+        });
+        rowsWrap.querySelectorAll('[data-rem]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            delete logAlloc[btn.dataset.rem];
+            renderStudyAllocDraft();
+          });
+        });
+        rowsWrap.querySelectorAll('[data-slider]').forEach(sl => {
+          sl.addEventListener('input', () => {
+            logAlloc[sl.dataset.slider] = Number(sl.value);
+            renderStudyAllocDraft();
+          });
+        });
+        lucide.createIcons({ root: rowsWrap });
+      }
+
+      function renderStudy() {
+        document.getElementById('log-date-input').value = logDate;
+
+        const subjOpts = state.subjects.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+        const timerSelect = document.getElementById('timer-subject');
+        const prevTimerSubj = timerSelect.value;
+        timerSelect.innerHTML = subjOpts;
+        if (state.subjects.some(s => s.id === prevTimerSubj)) timerSelect.value = prevTimerSubj;
+
+        const addSelect = document.getElementById('log-add-subject-select');
+        const prevAddSubj = addSelect.value;
+        addSelect.innerHTML = subjOpts;
+        if (state.subjects.some(s => s.id === prevAddSubj)) addSelect.value = prevAddSubj;
+
+        renderStudyAllocDraft();
+
+        // 7-day stacked bar chart
+        const days = [];
+        for (let i = 6; i >= 0; i--) days.push(daysAgo(i));
+        const logMap = new Map(state.studyLogs.map(l => [l.date, l]));
+        const total7d = days.reduce((sum, d) => sum + logTotalHours(logMap.get(d)), 0);
+        document.getElementById('study-7d-total').textContent = formatHours(total7d);
+
+        const ctx = document.getElementById('study-stacked-chart');
+        if (charts.studyStacked) { charts.studyStacked.destroy(); charts.studyStacked = null; }
+        charts.studyStacked = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: days.map(d => formatShortDate(d)),
+            datasets: state.subjects.map(s => ({
+              label: s.name,
+              data: days.map(d => {
+                const l = logMap.get(d);
+                return l && l.allocations ? (Number(l.allocations[s.id]) || 0) : 0;
+              }),
+              backgroundColor: s.color,
+              borderRadius: 4,
+              maxBarThickness: 28
+            }))
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+            scales: {
+              x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 } } },
+              y: { stacked: true, beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 10 }, callback: v => `${v}h` } }
+            }
+          }
+        });
+
+        // History list
+        const hist = document.getElementById('study-history-list');
+        const sortedLogs = [...state.studyLogs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
+        if (!sortedLogs.length) {
+          hist.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">No study days logged yet.</div>`;
+          return;
+        }
+        hist.innerHTML = sortedLogs.map(l => {
+          const total = logTotalHours(l);
+          const items = Object.entries(l.allocations || {}).filter(([, v]) => Number(v) > 0);
+          return `<div class="p-3 rounded-xl border border-slate-100 bg-slate-50/50 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-slate-900">${formatShortDate(l.date)}</span>
+                <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full tabular-nums">${formatHours(total)}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" data-edit-log="${escapeHtml(l.date)}" class="text-[11px] font-semibold text-indigo-600 px-2 py-1 rounded-lg hover:bg-indigo-50">Edit</button>
+                <button type="button" data-delete-log="${escapeHtml(l.id)}" aria-label="Delete log" class="w-7 h-7 rounded-lg text-slate-300 hover:text-rose-500 flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <div class="h-2 w-full rounded-full overflow-hidden flex bg-slate-200">
+              ${items.map(([sid, h]) => `<div style="width:${(Number(h) / total) * 100}%; background:${getSubject(sid).color}"></div>`).join('')}
+            </div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
+              ${items.map(([sid, h]) => `<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${getSubject(sid).color}"></span>${escapeHtml(getSubject(sid).name)}: <strong class="tabular-nums">${formatHours(h)}</strong></span>`).join('')}
+            </div>
+            ${l.note ? `<div class="text-[11px] text-slate-500">${escapeHtml(l.note)}</div>` : ''}
+          </div>`;
+        }).join('');
+
+        hist.querySelectorAll('[data-edit-log]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setLogDate(btn.dataset.editLog);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+        hist.querySelectorAll('[data-delete-log]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.studyLogs = state.studyLogs.filter(x => x.id !== btn.dataset.deleteLog);
+            saveState();
+            renderAll();
+            showToast('Study log removed', 'trash-2');
+          });
+        });
+        lucide.createIcons({ root: hist });
+      }
+
+      // ---------- Master Render ----------
+      function renderActiveTab() {
+        if (activeTab === 'dashboard') renderDashboard();
+        else if (activeTab === 'subjects') renderSubjects();
+        else if (activeTab === 'scores') renderScores();
+        else if (activeTab === 'study') renderStudy();
+        lucide.createIcons();
+      }
+
+      function renderAll() {
+        renderActiveTab();
+      }
+
+      // ---------- Auth Screen Wiring ----------
+      function lockApp() {
+        cryptoKey = null;
+        isUnlocked = false;
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerRunning = false;
+        }
+        state = createEmptyState();
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('flex');
+        document.getElementById('auth-screen').classList.remove('hidden');
+        document.getElementById('auth-password').value = '';
+        document.getElementById('auth-error').classList.add('hidden');
+        lucide.createIcons({ root: document.getElementById('auth-screen') });
+      }
+
+      document.getElementById('btn-lock-app').addEventListener('click', lockApp);
+
+      document.getElementById('btn-toggle-pw').addEventListener('click', () => {
+        const pwIn = document.getElementById('auth-password');
+        const btn = document.getElementById('btn-toggle-pw');
+        const showing = pwIn.type === 'text';
+        pwIn.type = showing ? 'password' : 'text';
+        btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+        btn.innerHTML = `<i data-lucide="${showing ? 'eye' : 'eye-off'}" class="w-4 h-4"></i>`;
+        lucide.createIcons({ root: btn });
+      });
+
+      document.getElementById('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('auth-error');
+        const card = document.getElementById('auth-card');
+        const submitBtn = document.getElementById('btn-auth-submit');
+
+        const now = Date.now();
+        if (now < lockoutUntil) {
+          const secs = Math.ceil((lockoutUntil - now) / 1000);
+          errEl.textContent = `Too many attempts. Please wait ${secs}s.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const username = document.getElementById('auth-username').value.trim().toLowerCase();
+        const password = document.getElementById('auth-password').value;
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span>Verifying...</span>`;
+
+        try {
+          if (!window.crypto || !crypto.subtle) {
+            throw new Error('Secure Web Crypto API requires HTTPS or localhost.');
+          }
+          const [uHash, pHash] = await Promise.all([
+            sha256Hex(username),
+            deriveAuthHashHex(password, AUTH_CONFIG.saltAuthB64)
+          ]);
+
+          const validUser = constantTimeEqual(uHash, AUTH_CONFIG.userHash);
+          const validPw = constantTimeEqual(pHash, AUTH_CONFIG.pwHash);
+
+          if (!validUser || !validPw) {
+            failedAttempts++;
+            if (failedAttempts >= 5) {
+              lockoutUntil = Date.now() + 10000;
+              failedAttempts = 0;
+              errEl.textContent = 'Too many failed attempts. Locked for 10s.';
+            } else {
+              errEl.textContent = 'Invalid login ID or password.';
+            }
+            errEl.classList.remove('hidden');
+            card.classList.remove('animate-shake');
+            void card.offsetWidth;
+            card.classList.add('animate-shake');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Unlock StudyPulse</span>`;
+            lucide.createIcons({ root: submitBtn });
+            return;
+          }
+
+          failedAttempts = 0;
+          errEl.classList.add('hidden');
+          cryptoKey = await deriveEncKey(password, AUTH_CONFIG.saltEncB64);
+          state = await loadEncryptedState(cryptoKey);
+          isUnlocked = true;
+          expandedSubjects = new Set(state.subjects.slice(0, 2).map(s => s.id));
+          seedDraftForDate(logDate);
+          saveState();
+
+          document.getElementById('auth-password').value = '';
+          document.getElementById('auth-screen').classList.add('hidden');
+          document.getElementById('app-shell').classList.remove('hidden');
+          document.getElementById('app-shell').classList.add('flex');
+          renderAll();
+          showToast('Unlocked securely', 'shield-check');
+        } catch (err) {
+          errEl.textContent = err && err.message ? err.message : 'Unable to verify credentials.';
+          errEl.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Unlock StudyPulse</span>`;
+          lucide.createIcons({ root: submitBtn });
+        }
+      });
+
+      // Init (locked until sign-in)
+      lucide.createIcons();
+    })();
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
